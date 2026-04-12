@@ -7,20 +7,17 @@ NProgress.configure({ showSpinner: false })
 
 const service = axios.create({
   baseURL: '/api',
-  timeout: 15000
+  timeout: 15000,
+  withCredentials: true // 允许携带 cookie
 })
 
 service.interceptors.request.use(
   config => {
     NProgress.start()
-    // 添加 token 到请求头
+    // 添加 token 到请求头（如果使用 JWT）
     const token = localStorage.getItem('james_token')
-    if (token) {
-      // 如果是 JSESSIONID 或其他 cookie-based token，axios 会自动处理
-      // 如果是 JWT token，添加到 Authorization 头
-      if (!token.includes('JSESSIONID')) {
-        config.headers['Authorization'] = `Bearer ${token}`
-      }
+    if (token && token !== 'authenticated') {
+      config.headers['Authorization'] = `Bearer ${token}`
     }
     return config
   },

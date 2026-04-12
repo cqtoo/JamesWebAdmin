@@ -66,7 +66,8 @@ router.beforeEach((to, from, next) => {
   if (to.path === '/login') {
     if (token) {
       // 已登录，重定向到首页
-      next('/')
+      const redirectPath = from.query.redirect || '/'
+      next({ path: redirectPath, replace: true })
     } else {
       // 未登录，允许访问登录页
       next()

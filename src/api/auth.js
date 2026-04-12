@@ -19,11 +19,9 @@ export function login(data) {
       captcha: data.captcha || ''
     }
   }).then(response => {
-    // 保存 token（从响应中获取或使用 JSESSIONID）
-    const token = response.data.token || response.headers['set-cookie']
-    if (token) {
-      localStorage.setItem('james_token', token)
-    }
+    // 登录成功后，token 通过 JSESSIONID cookie 自动管理
+    // 我们只需要标记已登录状态
+    localStorage.setItem('james_token', 'authenticated')
     return response
   })
 }

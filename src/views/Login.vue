@@ -150,8 +150,11 @@ export default {
 
           await this.$store.dispatch('login', loginData)
           this.$message.success('登录成功')
-          const redirect = this.$route.query.redirect || '/'
-          this.$router.push(redirect)
+          // 延迟跳转，确保 cookie 已设置
+          setTimeout(() => {
+            const redirect = this.$route.query.redirect || '/'
+            window.location.href = redirect
+          }, 300)
         } catch (error) {
           console.error('Login failed:', error)
           // 登录失败，刷新验证码
