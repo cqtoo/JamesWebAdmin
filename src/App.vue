@@ -1,6 +1,10 @@
 <template>
   <div id="app">
-    <el-container class="app-wrapper">
+    <!-- 登录页面 - 不使用布局 -->
+    <router-view v-if="$route.path === '/login'" />
+    
+    <!-- 主应用布局 -->
+    <el-container v-else class="app-wrapper">
       <el-aside :width="sidebarCollapse ? '64px' : '220px'" class="sidebar">
         <div class="logo">
           <i class="el-icon-s-promotion"></i>
@@ -35,6 +39,20 @@
             <el-breadcrumb-item :to="{ path: '/' }">首页</el-breadcrumb-item>
             <el-breadcrumb-item>{{ $route.meta.title }}</el-breadcrumb-item>
           </el-breadcrumb>
+          <div class="user-info">
+            <el-dropdown @command="handleCommand">
+              <span class="user-name">
+                <i class="el-icon-user-solid"></i>
+                {{ username }}
+                <i class="el-icon-arrow-down el-icon--right"></i>
+              </span>
+              <el-dropdown-menu slot="dropdown">
+                <el-dropdown-item command="logout">
+                  <i class="el-icon-switch-button"></i> 退出登录
+                </el-dropdown-item>
+              </el-dropdown-menu>
+            </el-dropdown>
+          </div>
         </el-header>
         <el-main class="main-content">
           <router-view />
@@ -49,7 +67,7 @@ import { mapState } from 'vuex'
 export default {
   name: 'App',
   computed: {
-    ...mapState(['sidebarCollapse']),
+    ...mapState(['sidebarCollapse', 'username']),
     menuRoutes() {
       return this.$router.options.routes.filter(r => r.meta && !r.meta.hidden)
     }
@@ -57,6 +75,25 @@ export default {
   methods: {
     toggleSidebar() {
       this.$store.dispatch('toggleSidebar')
+    },
+    handleCommand(command) {
+      if (command === 'logout') {
+        this.handleLogout()
+      }
+    },
+    async handleLogout() {
+      try {
+        await this.$confirm('确定要退出登录吗？', '提示', {
+          confirmButtonText: '确定',
+          cancelButtonText: '取消',
+          type: 'warning'
+        })
+        await this.$store.dispatch('logout')
+        this.$message.success('已退出登录')
+        this.$router.push('/login')
+      } catch (error) {
+        // 用户取消操作
+      }
     }
   }
 }
@@ -80,5 +117,15 @@ html, body, #app { height: 100%; }
 .toggle-btn { font-size: 20px; cursor: pointer; color: #606266; }
 .toggle-btn:hover { color: #409EFF; }
 .breadcrumb { flex: 1; }
+.user-info { margin-left: auto; }
+.user-name {
+  cursor: pointer;
+  color: #606266;
+  font-size: 14px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.user-name:hover { color: #409EFF; }
 .main-content { background: #f0f2f5; padding: 20px; }
 </style>
