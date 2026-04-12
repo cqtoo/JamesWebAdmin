@@ -32,12 +32,17 @@ export default new Vuex.Store({
     },
     // 用户登录
     async login({ commit }, userInfo) {
-      const { username, password } = userInfo
       try {
-        await login({ username: username.trim(), password })
-        commit('SET_TOKEN', localStorage.getItem('james_token'))
-        commit('SET_USERNAME', username.trim())
-        localStorage.setItem('james_username', username.trim())
+        const response = await login(userInfo)
+        // 从响应中获取 token 或用户信息
+        const token = response.data.token || localStorage.getItem('james_token')
+        const username = response.data.username || userInfo.username
+        
+        if (token) {
+          commit('SET_TOKEN', token)
+        }
+        commit('SET_USERNAME', username)
+        localStorage.setItem('james_username', username)
         return Promise.resolve()
       } catch (error) {
         return Promise.reject(error)

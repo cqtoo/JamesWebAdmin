@@ -3,7 +3,7 @@
     <el-card class="login-card" shadow="always">
       <div class="login-header">
         <i class="el-icon-s-promotion"></i>
-        <h2>James Admin</h2>
+        <h2>Email Admin</h2>
         <p>邮件服务器管理系统</p>
       </div>
       <el-form
@@ -30,6 +30,24 @@
             show-password
           ></el-input>
         </el-form-item>
+        <el-form-item prop="captcha">
+          <el-row :gutter="10">
+            <el-col :span="16">
+              <el-input
+                v-model="loginForm.captcha"
+                placeholder="请输入验证码"
+                prefix-icon="el-icon-key"
+                clearable
+              ></el-input>
+            </el-col>
+            <el-col :span="8">
+              <div class="captcha-image" @click="refreshCaptcha" v-loading="captchaLoading">
+                <img v-if="captchaImage" :src="captchaImage" alt="验证码" />
+                <span v-else>点击获取</span>
+              </div>
+            </el-col>
+          </el-row>
+        </el-form-item>
         <el-form-item>
           <el-button
             type="primary"
@@ -46,39 +64,98 @@
 </template>
 
 <script>
+import { getCaptcha } from '@/api/auth'
+import md5 from 'md5'
+
 export default {
   name: 'LoginPage',
   data() {
     return {
       loginForm: {
         username: '',
-        password: ''
+        password: '',
+        captchaId: '',
+        captcha: ''
       },
       loginRules: {
         username: [
           { required: true, message: '请输入用户名', trigger: 'blur' }
         ],
         password: [
-          { required: true, message: '请输入密码', trigger: 'blur' },
-          { min: 6, message: '密码长度不能少于6位', trigger: 'blur' }
+          { required: true, message: '请输入密码', trigger: 'blur' }
+        ],
+        captcha: [
+          { required: true, message: '请输入验证码', trigger: 'blur' }
         ]
       },
-      loading: false
+      loading: false,
+      captchaLoading: false,
+      captchaImage: ''
     }
   },
+  created() {
+    this.loadCaptcha()
+  },
   methods: {
+    async loadCaptcha() {
+      this.captchaLoading = true
+      try {
+        const res = await getCaptcha()
+        console.log('Captcha response:', res)
+        console.log('Captcha data:', res.data)
+        if(res.data){
+          res.data = res.data.data
+        }
+        if (res.data) {
+          this.loginForm.captchaId = res.data.captchaId || res.data.id
+          // Handle different image formats: base64, URL, or blob
+          const imageData = res.data.captchaImage || res.data.image || res.data.data
+          if (imageData) {
+            // If it's already a base64 string with prefix, use as is
+            // Otherwise, add the data:image/png;base64, prefix
+            this.captchaImage = imageData.startsWith('data:')
+              ? imageData
+              : `data:image/png;base64,${imageData}`
+            console.log('Captcha image loaded successfully')
+          } else {
+            console.warn('No image data in response')
+          }
+        }
+      } catch (error) {
+        console.error('Failed to load captcha:', error)
+        // 如果获取验证码失败，清空验证码字段
+        this.loginForm.captchaId = ''
+        this.captchaImage = ''
+      } finally {
+        this.captchaLoading = false
+      }
+    },
+    refreshCaptcha() {
+      this.loginForm.captcha = ''
+      this.loadCaptcha()
+    },
     handleLogin() {
       this.$refs.loginForm.validate(async (valid) => {
         if (!valid) return
 
         this.loading = true
         try {
-          await this.$store.dispatch('login', this.loginForm)
+          // MD5 加密密码
+          const loginData = {
+            username: this.loginForm.username.trim(),
+            password: md5(this.loginForm.password),
+            captchaId: this.loginForm.captchaId,
+            captcha: this.loginForm.captcha
+          }
+
+          await this.$store.dispatch('login', loginData)
           this.$message.success('登录成功')
           const redirect = this.$route.query.redirect || '/'
           this.$router.push(redirect)
         } catch (error) {
           console.error('Login failed:', error)
+          // 登录失败，刷新验证码
+          this.refreshCaptcha()
         } finally {
           this.loading = false
         }
@@ -133,5 +210,32 @@ export default {
   width: 100%;
   height: 40px;
   font-size: 16px;
+}
+
+.captcha-image {
+  height: 40px;
+  border: 1px solid #dcdfe6;
+  border-radius: 4px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  background: #f5f7fa;
+}
+
+.captcha-image:hover {
+  border-color: #409EFF;
+}
+
+.captcha-image img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.captcha-image span {
+  color: #909399;
+  font-size: 12px;
 }
 </style>

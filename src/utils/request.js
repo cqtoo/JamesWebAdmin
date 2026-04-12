@@ -13,10 +13,14 @@ const service = axios.create({
 service.interceptors.request.use(
   config => {
     NProgress.start()
-    // 如果有 JWT token 可在此处添加
+    // 添加 token 到请求头
     const token = localStorage.getItem('james_token')
     if (token) {
-      config.headers['Authorization'] = `Basic ${token}`
+      // 如果是 JSESSIONID 或其他 cookie-based token，axios 会自动处理
+      // 如果是 JWT token，添加到 Authorization 头
+      if (!token.includes('JSESSIONID')) {
+        config.headers['Authorization'] = `Bearer ${token}`
+      }
     }
     return config
   },

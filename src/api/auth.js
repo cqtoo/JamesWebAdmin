@@ -4,23 +4,37 @@ import request from '@/utils/request'
  * 用户登录
  * @param {Object} data - 登录凭证
  * @param {string} data.username - 用户名
- * @param {string} data.password - 密码
+ * @param {string} data.password - 密码（MD5加密后的）
+ * @param {string} data.captchaId - 验证码ID
+ * @param {string} data.captcha - 验证码
  */
 export function login(data) {
-  // James Mail Server 使用 Basic Authentication
-  // 将用户名和密码编码为 Base64
-  const credentials = btoa(`${data.username}:${data.password}`)
-  
   return request({
-    url: '/healthcheck',
-    method: 'get',
-    headers: {
-      'Authorization': `Basic ${credentials}`
+    url: '/api/admin/auth/login',
+    method: 'post',
+    data: {
+      username: data.username,
+      password: data.password,
+      captchaId: data.captchaId || '',
+      captcha: data.captcha || ''
     }
   }).then(response => {
-    // 如果请求成功，保存 token
-    localStorage.setItem('james_token', credentials)
+    // 保存 token（从响应中获取或使用 JSESSIONID）
+    const token = response.data.token || response.headers['set-cookie']
+    if (token) {
+      localStorage.setItem('james_token', token)
+    }
     return response
+  })
+}
+
+/**
+ * 获取验证码
+ */
+export function getCaptcha() {
+  return request({
+    url: '/api/admin/auth/captcha',
+    method: 'get'
   })
 }
 
@@ -28,8 +42,12 @@ export function login(data) {
  * 用户登出
  */
 export function logout() {
-  localStorage.removeItem('james_token')
-  return Promise.resolve()
+  return request({
+    url: '/admin/auth/logout',
+    method: 'post'
+  }).finally(() => {
+    localStorage.removeItem('james_token')
+  })
 }
 
 /**
@@ -37,7 +55,7 @@ export function logout() {
  */
 export function getInfo() {
   return request({
-    url: '/healthcheck',
+    url: '/admin/auth/info',
     method: 'get'
   })
 }

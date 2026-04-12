@@ -13,7 +13,8 @@
     "vuex": "^3.6.2",
     "axios": "^1.4.0",
     "element-ui": "^2.15.13",
-    "nprogress": "^0.2.0"
+    "nprogress": "^0.2.0",
+    "md5": "^2.3.0"
   },
   "devDependencies": {
     "@vue/cli-plugin-babel": "^5.0.8",
